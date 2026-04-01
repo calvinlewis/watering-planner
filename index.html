@@ -1,0 +1,656 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Almonte Lawn Watering (Front/Back) — Simple ET₀ Scheduler</title>
+  <style>
+    :root {
+      --bg: #f6f7f3;
+      --card: #ffffff;
+      --text: #182018;
+      --muted: #5b6758;
+      --line: #d9dfd5;
+      --accent: #2f6f3e;
+      --accent-2: #e8f3ea;
+      --warn: #9a3d12;
+      --warn-bg: #fff3eb;
+      --shadow: 0 8px 24px rgba(0,0,0,0.06);
+      --radius: 16px;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: system-ui, -apple-system, Segoe UI, Roboto, Arial, sans-serif;
+      background: linear-gradient(180deg, #f2f6f0 0%, var(--bg) 100%);
+      color: var(--text);
+      line-height: 1.35;
+    }
+    .wrap {
+      max-width: 1280px;
+      margin: 0 auto;
+      padding: 24px;
+    }
+    h1 {
+      font-size: 28px;
+      margin: 0 0 8px;
+      letter-spacing: -0.02em;
+    }
+    .subtitle {
+      color: var(--muted);
+      margin-bottom: 18px;
+    }
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(12, 1fr);
+      gap: 16px;
+    }
+    .card {
+      background: var(--card);
+      border: 1px solid var(--line);
+      border-radius: var(--radius);
+      box-shadow: var(--shadow);
+      padding: 16px;
+    }
+    .span-4 { grid-column: span 4; }
+    .span-6 { grid-column: span 6; }
+    .span-8 { grid-column: span 8; }
+    .span-12 { grid-column: span 12; }
+
+    @media (max-width: 980px) {
+      .span-4, .span-6, .span-8, .span-12 { grid-column: span 12; }
+    }
+
+    .title-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      margin-bottom: 10px;
+    }
+    .card h2, .card h3 {
+      margin: 0;
+      font-size: 16px;
+    }
+    .pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      background: var(--accent-2);
+      border: 1px solid #cde3d1;
+      color: #20522d;
+      padding: 5px 10px;
+      border-radius: 999px;
+      font-size: 12px;
+      font-weight: 600;
+    }
+    label {
+      display: block;
+      margin: 12px 0 6px;
+      font-size: 12px;
+      color: var(--muted);
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+    }
+    input {
+      width: 100%;
+      border: 1px solid var(--line);
+      border-radius: 12px;
+      padding: 11px 12px;
+      font-size: 14px;
+      background: #fff;
+      color: var(--text);
+    }
+    .btn-row {
+      display: flex;
+      gap: 10px;
+      flex-wrap: wrap;
+      margin-top: 14px;
+    }
+    button {
+      border: 0;
+      border-radius: 12px;
+      padding: 11px 14px;
+      cursor: pointer;
+      font-weight: 700;
+      font-size: 14px;
+    }
+    .primary {
+      background: var(--accent);
+      color: white;
+    }
+    .secondary {
+      background: #eef1ed;
+      color: var(--text);
+      border: 1px solid var(--line);
+    }
+    .active-unit {
+      background: #dcebdd;
+      color: #214f2c;
+      border: 1px solid #bed4c2;
+    }
+    .meta, .small {
+      color: var(--muted);
+      font-size: 12px;
+    }
+    .small { margin-top: 6px; }
+    .status {
+      margin-top: 12px;
+      min-height: 18px;
+      color: var(--muted);
+      font-size: 13px;
+      font-weight: 600;
+    }
+    .warn {
+      color: var(--warn);
+      font-weight: 700;
+    }
+    .warn-box {
+      background: var(--warn-bg);
+      border: 1px solid #f0d7c7;
+      color: var(--warn);
+      padding: 8px 10px;
+      border-radius: 12px;
+      font-size: 12px;
+      margin-top: 8px;
+    }
+    .stats {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 12px;
+      margin-top: 8px;
+    }
+    @media (max-width: 720px) {
+      .stats { grid-template-columns: 1fr; }
+    }
+    .stat {
+      background: #f8faf7;
+      border: 1px solid var(--line);
+      border-radius: 14px;
+      padding: 12px;
+    }
+    .stat-label {
+      font-size: 12px;
+      color: var(--muted);
+      margin-bottom: 4px;
+    }
+    .stat-value {
+      font-size: 24px;
+      font-weight: 800;
+      letter-spacing: -0.02em;
+    }
+    .table-wrap {
+      overflow: auto;
+      max-height: 62vh;
+      border: 1px solid var(--line);
+      border-radius: 14px;
+      margin-top: 12px;
+      background: #fff;
+    }
+    table {
+      width: 100%;
+      min-width: 980px;
+      border-collapse: collapse;
+      font-size: 14px;
+    }
+    th, td {
+      padding: 12px 10px;
+      border-bottom: 1px solid #edf1ea;
+      text-align: left;
+      vertical-align: top;
+    }
+    th {
+      position: sticky;
+      top: 0;
+      z-index: 2;
+      background: #f7faf6;
+      color: var(--muted);
+      font-size: 12px;
+      letter-spacing: 0.04em;
+      text-transform: uppercase;
+    }
+    .right { text-align: right; }
+    .zone-box {
+      background: #fafcf9;
+      border: 1px solid var(--line);
+      border-radius: 12px;
+      padding: 10px;
+    }
+    .zone-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+      gap: 8px;
+      margin-bottom: 4px;
+    }
+    .zone-name {
+      font-weight: 700;
+    }
+    .zone-depth {
+      font-weight: 800;
+      font-size: 17px;
+    }
+    .skip {
+      color: var(--muted);
+      font-weight: 700;
+    }
+    .weather-temp {
+      font-weight: 800;
+      margin-bottom: 4px;
+    }
+    .tag {
+      display: inline-block;
+      padding: 3px 8px;
+      border-radius: 999px;
+      border: 1px solid #eed2c5;
+      background: #fff6f0;
+      color: var(--warn);
+      font-size: 11px;
+      font-weight: 700;
+      margin-top: 6px;
+    }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <h1>Almonte Lawn Watering Planner</h1>
+    <div class="subtitle">
+      A simple front-yard / back-yard watering page using Open-Meteo forecast data, daily FAO ET₀, rainfall, and basic zone multipliers.
+    </div>
+
+    <div class="grid">
+      <div class="card span-4">
+        <div class="title-row">
+          <h2>Location</h2>
+          <span class="pill">7-day forecast</span>
+        </div>
+
+        <label>Search</label>
+        <input id="place" value="Almonte, Ontario, Canada" />
+
+        <label>Units</label>
+        <div class="btn-row">
+          <button class="secondary active-unit" id="unitsMetric" type="button">Metric (mm)</button>
+          <button class="secondary" id="unitsImperial" type="button">Imperial (in)</button>
+        </div>
+
+        <div class="small" id="locMeta">Not loaded yet.</div>
+
+        <div class="btn-row">
+          <button class="primary" id="runBtn" type="button">Fetch forecast & build plan</button>
+        </div>
+        <div class="status" id="status"></div>
+
+        <div class="warn-box">
+          Frost rule: if daily low is ≤ 0°C, watering should be delayed until late morning or skipped.
+        </div>
+      </div>
+
+      <div class="card span-4">
+        <div class="title-row">
+          <h2>Shared Turf Settings</h2>
+          <span class="pill">Cool-season defaults</span>
+        </div>
+
+        <label>Turf coefficient (Kc)</label>
+        <input id="kc" type="number" min="0.3" max="1.2" step="0.05" value="0.80" />
+        <div class="small">Typical cool-season turf often lands around 0.7–0.9.</div>
+
+        <label>Max effective rain counted per day</label>
+        <input id="maxEffRain" type="number" min="0.05" max="40" step="0.5" value="10" />
+        <div class="small">(mm if Metric; inches if Imperial)</div>
+
+        <label>Ignore watering below this required depth</label>
+        <input id="minApply" type="number" min="0" max="10" step="0.5" value="2" />
+        <div class="small">Helps avoid tiny watering cycles.</div>
+      </div>
+
+      <div class="card span-4">
+        <div class="title-row">
+          <h2>Zone Setup</h2>
+          <span class="pill">2 zones</span>
+        </div>
+
+        <label>Front yard multiplier (south / sunny)</label>
+        <input id="frontMult" type="number" min="0.5" max="1.5" step="0.05" value="1.10" />
+
+        <label>Front sprinkler precip rate</label>
+        <input id="frontRate" type="number" min="0.05" max="60" step="0.5" value="15" />
+        <div class="small">(mm/hr if Metric; in/hr if Imperial)</div>
+
+        <label>Back yard multiplier (north / shady)</label>
+        <input id="backMult" type="number" min="0.5" max="1.5" step="0.05" value="0.85" />
+
+        <label>Back sprinkler precip rate</label>
+        <input id="backRate" type="number" min="0.05" max="60" step="0.5" value="12" />
+        <div class="small">(mm/hr if Metric; in/hr if Imperial)</div>
+      </div>
+
+      <div class="card span-12">
+        <div class="title-row">
+          <h2>Plan Summary</h2>
+          <span class="pill">Front vs. Back</span>
+        </div>
+        <div class="stats">
+          <div class="stat">
+            <div class="stat-label">Front weekly total</div>
+            <div class="stat-value" id="frontWeekly">—</div>
+            <div class="small">Recommended total application</div>
+          </div>
+          <div class="stat">
+            <div class="stat-label">Back weekly total</div>
+            <div class="stat-value" id="backWeekly">—</div>
+            <div class="small">Recommended total application</div>
+          </div>
+          <div class="stat">
+            <div class="stat-label">Location used</div>
+            <div class="stat-value" id="locationUsed" style="font-size:18px;">—</div>
+            <div class="small" id="planMeta">Forecast details will appear here.</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="card span-12">
+        <div class="title-row">
+          <h2>7-Day Watering Table</h2>
+          <span class="pill">ET₀ + rain</span>
+        </div>
+        <div class="small">
+          Effective rain = 80% of daily precipitation, capped by your setting. Zone need = ET₀ × Kc × zone multiplier − effective rain.
+        </div>
+        <div class="table-wrap">
+          <table id="planTable">
+            <thead>
+              <tr>
+                <th>Date</th>
+                <th>Weather</th>
+                <th class="right">ET₀</th>
+                <th class="right">Rain</th>
+                <th class="right">Eff. Rain</th>
+                <th>Front yard</th>
+                <th>Back yard</th>
+              </tr>
+            </thead>
+            <tbody></tbody>
+          </table>
+        </div>
+        <div class="small" style="margin-top:10px;">
+          Tip: if you do not know your precipitation rate, use a catch-can test with identical cups placed across each zone.
+        </div>
+      </div>
+    </div>
+  </div>
+
+<script>
+(() => {
+  let units = "metric";
+
+  const el = (id) => document.getElementById(id);
+  const statusEl = el("status");
+  const locMetaEl = el("locMeta");
+  const planMetaEl = el("planMeta");
+  const tbody = el("planTable").querySelector("tbody");
+
+  const frontWeeklyEl = el("frontWeekly");
+  const backWeeklyEl = el("backWeekly");
+  const locationUsedEl = el("locationUsed");
+
+  const fmt = (n, digits=1) => Number.isFinite(n) ? n.toFixed(digits) : "—";
+  const mmToIn = (mm) => mm / 25.4;
+  const inToMm = (inch) => inch * 25.4;
+  const cToF = (c) => (c * 9 / 5) + 32;
+
+  function setActiveUnitButtons() {
+    el("unitsMetric").className = units === "metric" ? "secondary active-unit" : "secondary";
+    el("unitsImperial").className = units === "imperial" ? "secondary active-unit" : "secondary";
+  }
+
+  function setUnits(nextUnits) {
+    if (nextUnits === units) return;
+
+    const maxEffRain = parseFloat(el("maxEffRain").value);
+    const minApply = parseFloat(el("minApply").value);
+    const frontRate = parseFloat(el("frontRate").value);
+    const backRate = parseFloat(el("backRate").value);
+
+    if (nextUnits === "imperial") {
+      el("maxEffRain").value = fmt(mmToIn(maxEffRain), 2);
+      el("minApply").value = fmt(mmToIn(minApply), 2);
+      el("frontRate").value = fmt(mmToIn(frontRate), 2);
+      el("backRate").value = fmt(mmToIn(backRate), 2);
+    } else {
+      el("maxEffRain").value = fmt(inToMm(maxEffRain), 1);
+      el("minApply").value = fmt(inToMm(minApply), 1);
+      el("frontRate").value = fmt(inToMm(frontRate), 1);
+      el("backRate").value = fmt(inToMm(backRate), 1);
+    }
+
+    units = nextUnits;
+    setActiveUnitButtons();
+  }
+
+  el("unitsMetric").addEventListener("click", () => setUnits("metric"));
+  el("unitsImperial").addEventListener("click", () => setUnits("imperial"));
+  setActiveUnitButtons();
+
+  async function geocode(place) {
+    const candidates = [
+      place,
+      "Almonte, Ontario",
+      "Almonte ON",
+      "Almonte, Mississippi Mills, Ontario",
+      "Almonte"
+    ];
+
+    for (const name of candidates) {
+      const url = new URL("https://geocoding-api.open-meteo.com/v1/search");
+      url.searchParams.set("name", name);
+      url.searchParams.set("count", "10");
+      url.searchParams.set("language", "en");
+      url.searchParams.set("format", "json");
+      url.searchParams.set("country", "CA");
+
+      const r = await fetch(url);
+      if (!r.ok) continue;
+
+      const j = await r.json();
+      if (j.results && j.results.length) {
+        const preferred = j.results.find(x =>
+          (x.name || "").toLowerCase() === "almonte" &&
+          (x.admin1 || "").toLowerCase().includes("ontario")
+        );
+        return preferred || j.results[0];
+      }
+    }
+
+    return {
+      name: "Almonte",
+      admin1: "Ontario",
+      country: "Canada",
+      country_code: "CA",
+      latitude: 45.22487,
+      longitude: -76.19513,
+      timezone: "America/Toronto"
+    };
+  }
+
+  async function fetchForecast(lat, lon) {
+    const url = new URL("https://api.open-meteo.com/v1/forecast");
+    url.searchParams.set("latitude", lat);
+    url.searchParams.set("longitude", lon);
+    url.searchParams.set("timezone", "auto");
+    url.searchParams.set("forecast_days", "7");
+    url.searchParams.set("daily", [
+      "et0_fao_evapotranspiration",
+      "precipitation_sum",
+      "temperature_2m_min",
+      "temperature_2m_max",
+      "wind_speed_10m_max",
+      "wind_gusts_10m_max"
+    ].join(","));
+
+    const r = await fetch(url);
+    if (!r.ok) throw new Error("Forecast fetch failed");
+    return await r.json();
+  }
+
+  function effectiveRain(precip, maxEff) {
+    return Math.min(precip * 0.8, maxEff);
+  }
+
+  function computeZone(depthET0, kc, mult, effRain) {
+    const demand = depthET0 * kc * mult;
+    return Math.max(0, demand - effRain);
+  }
+
+  function toMinutes(depthNeeded, ratePerHour) {
+    if (ratePerHour <= 0) return NaN;
+    return (depthNeeded / ratePerHour) * 60;
+  }
+
+  function unitLabelDepth() {
+    return units === "metric" ? "mm" : "in";
+  }
+
+  function unitLabelTemp() {
+    return units === "metric" ? "°C" : "°F";
+  }
+
+  function convertDepth(valueMm) {
+    return units === "metric" ? valueMm : mmToIn(valueMm);
+  }
+
+  function clearTable() {
+    tbody.innerHTML = "";
+  }
+
+  function addRow(cells) {
+    const tr = document.createElement("tr");
+    cells.forEach((html, idx) => {
+      const td = document.createElement("td");
+      td.innerHTML = html;
+      if ([2, 3, 4].includes(idx)) td.classList.add("right");
+      tr.appendChild(td);
+    });
+    tbody.appendChild(tr);
+  }
+
+  function zoneCell(label, depth, minutes, frost) {
+    if (depth <= 0) {
+      return `
+        <div class="zone-box">
+          <div class="zone-top">
+            <div class="zone-name">${label}</div>
+            <div class="skip">Skip</div>
+          </div>
+          <div class="small">0 ${unitLabelDepth()} needed</div>
+        </div>
+      `;
+    }
+
+    return `
+      <div class="zone-box">
+        <div class="zone-top">
+          <div class="zone-name">${label}</div>
+          <div class="zone-depth">${fmt(depth, units === "metric" ? 1 : 2)} ${unitLabelDepth()}</div>
+        </div>
+        <div class="small">Run about ${Math.round(minutes)} min</div>
+        ${frost ? '<div class="tag">Delay to late morning</div>' : ''}
+      </div>
+    `;
+  }
+
+  async function run() {
+    statusEl.textContent = "Loading forecast…";
+    locMetaEl.textContent = "Finding location…";
+    planMetaEl.textContent = "";
+    locationUsedEl.textContent = "—";
+    frontWeeklyEl.textContent = "—";
+    backWeeklyEl.textContent = "—";
+    clearTable();
+
+    try {
+      const place = el("place").value.trim();
+      const g = await geocode(place);
+
+      locMetaEl.textContent =
+        `Using ${g.name}${g.admin1 ? ", " + g.admin1 : ""}, ${g.country} • lat ${g.latitude.toFixed(4)}, lon ${g.longitude.toFixed(4)} • ${g.timezone}`;
+
+      const data = await fetchForecast(g.latitude, g.longitude);
+      if (!data.daily) throw new Error("Unexpected forecast format (missing daily)");
+
+      const kc = parseFloat(el("kc").value);
+      const frontMult = parseFloat(el("frontMult").value);
+      const backMult = parseFloat(el("backMult").value);
+
+      const maxEffUser = parseFloat(el("maxEffRain").value);
+      const minApplyUser = parseFloat(el("minApply").value);
+      const frontRateUser = parseFloat(el("frontRate").value);
+      const backRateUser = parseFloat(el("backRate").value);
+
+      const maxEff = units === "metric" ? maxEffUser : inToMm(maxEffUser);
+      const minApply = units === "metric" ? minApplyUser : inToMm(minApplyUser);
+      const frontRate = units === "metric" ? frontRateUser : inToMm(frontRateUser);
+      const backRate = units === "metric" ? backRateUser : inToMm(backRateUser);
+
+      const time = data.daily.time;
+      const et0 = data.daily.et0_fao_evapotranspiration;
+      const precip = data.daily.precipitation_sum;
+      const tmin = data.daily.temperature_2m_min;
+      const tmax = data.daily.temperature_2m_max;
+      const wmax = data.daily.wind_speed_10m_max;
+      const gmax = data.daily.wind_gusts_10m_max;
+
+      let frontWeek = 0;
+      let backWeek = 0;
+
+      for (let i = 0; i < time.length; i++) {
+        const eff = effectiveRain(precip[i], maxEff);
+        const frontNeed = computeZone(et0[i], kc, frontMult, eff);
+        const backNeed = computeZone(et0[i], kc, backMult, eff);
+
+        const frontApply = frontNeed >= minApply ? frontNeed : 0;
+        const backApply = backNeed >= minApply ? backNeed : 0;
+
+        frontWeek += frontApply;
+        backWeek += backApply;
+
+        const frontMin = toMinutes(frontApply, frontRate);
+        const backMin = toMinutes(backApply, backRate);
+
+        const frost = tmin[i] <= 0;
+        const tempMinDisp = units === "metric" ? tmin[i] : cToF(tmin[i]);
+        const tempMaxDisp = units === "metric" ? tmax[i] : cToF(tmax[i]);
+
+        addRow([
+          `<strong>${time[i]}</strong>`,
+          `
+            <div class="weather-temp">${fmt(tempMinDisp, 0)}–${fmt(tempMaxDisp, 0)} ${unitLabelTemp()}</div>
+            <div class="small">Wind max ${fmt(wmax[i], 0)} km/h • Gust ${fmt(gmax[i], 0)} km/h</div>
+            ${frost ? '<div class="tag">Frost risk</div>' : ''}
+          `,
+          `${fmt(convertDepth(et0[i]), units === "metric" ? 1 : 2)} ${unitLabelDepth()}`,
+          `${fmt(convertDepth(precip[i]), units === "metric" ? 1 : 2)} ${unitLabelDepth()}`,
+          `${fmt(convertDepth(eff), units === "metric" ? 1 : 2)} ${unitLabelDepth()}`,
+          zoneCell("Front", convertDepth(frontApply), frontMin, frost),
+          zoneCell("Back", convertDepth(backApply), backMin, frost)
+        ]);
+      }
+
+      frontWeeklyEl.textContent = `${fmt(convertDepth(frontWeek), units === "metric" ? 1 : 2)} ${unitLabelDepth()}`;
+      backWeeklyEl.textContent = `${fmt(convertDepth(backWeek), units === "metric" ? 1 : 2)} ${unitLabelDepth()}`;
+      locationUsedEl.textContent = `${g.name}, ${g.admin1 || g.country}`;
+      planMetaEl.textContent = `Timezone: ${data.timezone} • Forecast coordinates: ${data.latitude?.toFixed?.(4) ?? "—"}, ${data.longitude?.toFixed?.(4) ?? "—"}`;
+
+      statusEl.textContent = "Plan ready.";
+    } catch (e) {
+      statusEl.innerHTML = `<span class="warn">Error:</span> ${e?.message || String(e)}`;
+    }
+  }
+
+  el("runBtn").addEventListener("click", run);
+})();
+</script>
+</body>
+</html>
