@@ -1,656 +1,973 @@
-<!doctype html>
+<!DOCTYPE html>
 <html lang="en">
 <head>
   <meta charset="utf-8" />
-  <meta name="viewport" content="width=device-width,initial-scale=1" />
-  <title>Almonte Lawn Watering (Front/Back) — Simple ET₀ Scheduler</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Almonte 7-Day Lawn Irrigation Planner — Heat-Aware</title>
   <style>
     :root {
-      --bg: #f6f7f3;
+      --bg: #f5f7f2;
       --card: #ffffff;
-      --text: #182018;
-      --muted: #5b6758;
-      --line: #d9dfd5;
-      --accent: #2f6f3e;
-      --accent-2: #e8f3ea;
-      --warn: #9a3d12;
-      --warn-bg: #fff3eb;
-      --shadow: 0 8px 24px rgba(0,0,0,0.06);
-      --radius: 16px;
+      --ink: #1f2a24;
+      --muted: #607066;
+      --accent: #2f7d4f;
+      --accent-dark: #245f3d;
+      --accent-2: #dceee3;
+      --warn: #8a5f00;
+      --warn-bg: #fff4d6;
+      --danger-bg: #ffe7e0;
+      --danger: #9b2f16;
+      --border: #d9e3dc;
+      --shadow: 0 10px 28px rgba(26, 53, 38, 0.10);
     }
+
     * { box-sizing: border-box; }
+
     body {
       margin: 0;
-      font-family: system-ui, -apple-system, Segoe UI, Roboto, Arial, sans-serif;
-      background: linear-gradient(180deg, #f2f6f0 0%, var(--bg) 100%);
-      color: var(--text);
-      line-height: 1.35;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Arial, sans-serif;
+      color: var(--ink);
+      background:
+        radial-gradient(circle at top left, #e2f1e8 0, transparent 38%),
+        linear-gradient(180deg, #f7faf5 0%, var(--bg) 100%);
+      line-height: 1.45;
     }
-    .wrap {
-      max-width: 1280px;
-      margin: 0 auto;
-      padding: 24px;
-    }
+
+    .wrap { max-width: 1220px; margin: 0 auto; padding: 28px 18px 48px; }
+    header { display: grid; gap: 12px; margin-bottom: 20px; }
+
     h1 {
-      font-size: 28px;
-      margin: 0 0 8px;
-      letter-spacing: -0.02em;
+      margin: 0;
+      font-size: clamp(2rem, 4vw, 3.45rem);
+      line-height: 1.02;
+      letter-spacing: -0.05em;
     }
-    .subtitle {
-      color: var(--muted);
-      margin-bottom: 18px;
-    }
+
+    h2 { margin: 0 0 12px; font-size: 1.2rem; letter-spacing: -0.02em; }
+    h3 { margin: 18px 0 8px; font-size: 1rem; }
+    p { margin: 0 0 10px; }
+
+    .subtitle { max-width: 900px; color: var(--muted); font-size: 1.05rem; }
+
     .grid {
       display: grid;
-      grid-template-columns: repeat(12, 1fr);
-      gap: 16px;
+      grid-template-columns: 1.08fr 0.92fr;
+      gap: 18px;
+      align-items: start;
     }
+
     .card {
-      background: var(--card);
-      border: 1px solid var(--line);
-      border-radius: var(--radius);
+      background: rgba(255,255,255,0.94);
+      border: 1px solid var(--border);
+      border-radius: 22px;
       box-shadow: var(--shadow);
-      padding: 16px;
-    }
-    .span-4 { grid-column: span 4; }
-    .span-6 { grid-column: span 6; }
-    .span-8 { grid-column: span 8; }
-    .span-12 { grid-column: span 12; }
-
-    @media (max-width: 980px) {
-      .span-4, .span-6, .span-8, .span-12 { grid-column: span 12; }
+      padding: 18px;
     }
 
-    .title-row {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
+    .hero-card {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
       gap: 12px;
-      margin-bottom: 10px;
+      margin: 18px 0;
     }
-    .card h2, .card h3 {
-      margin: 0;
-      font-size: 16px;
+
+    .stat {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 18px;
+      padding: 14px;
+      min-height: 112px;
     }
+
+    .stat .label { color: var(--muted); font-size: 0.84rem; margin-bottom: 6px; }
+    .stat .value { font-size: 1.55rem; font-weight: 850; letter-spacing: -0.04em; }
+    .stat .note { color: var(--muted); font-size: 0.84rem; margin-top: 4px; }
+
+    label { display: block; font-weight: 700; margin: 12px 0 6px; }
+
+    input, select {
+      width: 100%;
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 11px 12px;
+      font: inherit;
+      color: var(--ink);
+      background: #fff;
+    }
+
+    .row {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 12px;
+    }
+
+    .three { grid-template-columns: repeat(3, 1fr); }
+    .four { grid-template-columns: repeat(4, 1fr); }
+
+    button {
+      border: 0;
+      background: var(--accent);
+      color: #fff;
+      font-weight: 800;
+      padding: 12px 16px;
+      border-radius: 14px;
+      cursor: pointer;
+      margin-top: 14px;
+      width: 100%;
+      font-size: 1rem;
+    }
+
+    button.secondary {
+      background: #edf4ef;
+      color: var(--accent);
+      border: 1px solid var(--border);
+    }
+
+    .result {
+      background: var(--accent-2);
+      border: 1px solid #bfe0ca;
+      border-radius: 18px;
+      padding: 16px;
+      margin-top: 14px;
+    }
+
+    .result strong { font-size: 1.12rem; }
+
+    .warning {
+      background: var(--warn-bg);
+      color: #533b00;
+      border: 1px solid #f1d17a;
+      border-radius: 16px;
+      padding: 12px;
+      margin-top: 12px;
+    }
+
+    .error {
+      background: var(--danger-bg);
+      color: var(--danger);
+      border: 1px solid #f2b8aa;
+      border-radius: 16px;
+      padding: 12px;
+      margin-top: 12px;
+    }
+
     .pill {
       display: inline-flex;
       align-items: center;
       gap: 6px;
-      background: var(--accent-2);
-      border: 1px solid #cde3d1;
-      color: #20522d;
-      padding: 5px 10px;
+      padding: 6px 10px;
       border-radius: 999px;
-      font-size: 12px;
-      font-weight: 600;
-    }
-    label {
-      display: block;
-      margin: 12px 0 6px;
-      font-size: 12px;
-      color: var(--muted);
-      font-weight: 600;
-      text-transform: uppercase;
-      letter-spacing: 0.04em;
-    }
-    input {
-      width: 100%;
-      border: 1px solid var(--line);
-      border-radius: 12px;
-      padding: 11px 12px;
-      font-size: 14px;
-      background: #fff;
-      color: var(--text);
-    }
-    .btn-row {
-      display: flex;
-      gap: 10px;
-      flex-wrap: wrap;
-      margin-top: 14px;
-    }
-    button {
-      border: 0;
-      border-radius: 12px;
-      padding: 11px 14px;
-      cursor: pointer;
-      font-weight: 700;
-      font-size: 14px;
-    }
-    .primary {
-      background: var(--accent);
-      color: white;
-    }
-    .secondary {
-      background: #eef1ed;
-      color: var(--text);
-      border: 1px solid var(--line);
-    }
-    .active-unit {
-      background: #dcebdd;
-      color: #214f2c;
-      border: 1px solid #bed4c2;
-    }
-    .meta, .small {
-      color: var(--muted);
-      font-size: 12px;
-    }
-    .small { margin-top: 6px; }
-    .status {
-      margin-top: 12px;
-      min-height: 18px;
-      color: var(--muted);
-      font-size: 13px;
-      font-weight: 600;
-    }
-    .warn {
-      color: var(--warn);
-      font-weight: 700;
-    }
-    .warn-box {
-      background: var(--warn-bg);
-      border: 1px solid #f0d7c7;
-      color: var(--warn);
-      padding: 8px 10px;
-      border-radius: 12px;
-      font-size: 12px;
-      margin-top: 8px;
-    }
-    .stats {
-      display: grid;
-      grid-template-columns: repeat(3, minmax(0, 1fr));
-      gap: 12px;
-      margin-top: 8px;
-    }
-    @media (max-width: 720px) {
-      .stats { grid-template-columns: 1fr; }
-    }
-    .stat {
-      background: #f8faf7;
-      border: 1px solid var(--line);
-      border-radius: 14px;
-      padding: 12px;
-    }
-    .stat-label {
-      font-size: 12px;
-      color: var(--muted);
-      margin-bottom: 4px;
-    }
-    .stat-value {
-      font-size: 24px;
+      background: #eef6f0;
+      color: var(--accent);
       font-weight: 800;
-      letter-spacing: -0.02em;
+      font-size: 0.84rem;
+      margin: 4px 6px 4px 0;
     }
-    .table-wrap {
-      overflow: auto;
-      max-height: 62vh;
-      border: 1px solid var(--line);
-      border-radius: 14px;
-      margin-top: 12px;
-      background: #fff;
-    }
+
+    .pill.best { background: var(--accent); color: #fff; }
+    .pill.skip { background: #eef1ee; color: #59655d; }
+    .pill.watch { background: var(--warn-bg); color: var(--warn); }
+
     table {
       width: 100%;
-      min-width: 980px;
       border-collapse: collapse;
-      font-size: 14px;
+      overflow: hidden;
+      border-radius: 14px;
+      margin-top: 10px;
+      font-size: 0.92rem;
     }
+
     th, td {
-      padding: 12px 10px;
-      border-bottom: 1px solid #edf1ea;
       text-align: left;
+      padding: 10px;
+      border-bottom: 1px solid var(--border);
       vertical-align: top;
     }
-    th {
-      position: sticky;
-      top: 0;
-      z-index: 2;
-      background: #f7faf6;
-      color: var(--muted);
-      font-size: 12px;
-      letter-spacing: 0.04em;
-      text-transform: uppercase;
-    }
-    .right { text-align: right; }
-    .zone-box {
-      background: #fafcf9;
-      border: 1px solid var(--line);
+
+    th { background: #edf4ef; color: #355342; }
+    tr:last-child td { border-bottom: 0; }
+
+    .small { font-size: 0.88rem; color: var(--muted); }
+
+    .callout {
+      border-left: 5px solid var(--accent);
+      padding: 12px 14px;
+      background: #f0f7f2;
       border-radius: 12px;
-      padding: 10px;
+      margin-top: 12px;
     }
-    .zone-top {
-      display: flex;
-      justify-content: space-between;
-      align-items: baseline;
-      gap: 8px;
-      margin-bottom: 4px;
+
+    .schedule-grid {
+      display: grid;
+      grid-template-columns: repeat(7, 1fr);
+      gap: 10px;
+      margin-top: 12px;
     }
-    .zone-name {
-      font-weight: 700;
+
+    .day {
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 12px;
+      background: #fff;
+      min-height: 190px;
+      position: relative;
+      overflow: hidden;
     }
-    .zone-depth {
-      font-weight: 800;
-      font-size: 17px;
+
+    .day.best-day {
+      border: 2px solid var(--accent);
+      background: linear-gradient(180deg, #eff9f2, #fff);
     }
-    .skip {
-      color: var(--muted);
-      font-weight: 700;
+
+    .day.skip-day { opacity: 0.82; }
+
+    .day strong { display: block; margin-bottom: 4px; }
+    .day .big { font-size: 1.35rem; font-weight: 850; letter-spacing: -0.03em; }
+    .day .line { color: var(--muted); font-size: 0.85rem; margin-top: 4px; }
+    .day .reason { margin-top: 8px; font-size: 0.84rem; }
+
+    .log-list { display: grid; gap: 10px; margin-top: 10px; }
+
+    .log-item {
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 12px;
+      background: #fff;
     }
-    .weather-temp {
-      font-weight: 800;
-      margin-bottom: 4px;
+
+    .log-item strong { display: block; margin-bottom: 4px; }
+
+    footer { margin-top: 24px; color: var(--muted); font-size: 0.86rem; }
+
+    @media (max-width: 980px) {
+      .grid, .hero-card, .row, .three, .four, .schedule-grid {
+        grid-template-columns: 1fr;
+      }
+      .stat { min-height: auto; }
     }
-    .tag {
-      display: inline-block;
-      padding: 3px 8px;
-      border-radius: 999px;
-      border: 1px solid #eed2c5;
-      background: #fff6f0;
-      color: var(--warn);
-      font-size: 11px;
-      font-weight: 700;
-      margin-top: 6px;
+
+    @media print {
+      body { background: #fff; }
+      .card, .stat { box-shadow: none; }
+      button { display: none; }
     }
   </style>
 </head>
 <body>
-  <div class="wrap">
-    <h1>Almonte Lawn Watering Planner</h1>
-    <div class="subtitle">
-      A simple front-yard / back-yard watering page using Open-Meteo forecast data, daily FAO ET₀, rainfall, and basic zone multipliers.
-    </div>
+  <main class="wrap">
+    <header>
+      <span class="pill">Almonte, Ontario</span>
+      <span class="pill">Open‑Meteo 7-day planner</span>
+      <h1>7-Day Lawn Irrigation Planner</h1>
+      <p class="subtitle">
+        This version chooses the best watering day over the next 7 days, then calculates the exact amount and runtime
+        using Open‑Meteo rainfall/temperature forecasts, your new-build soil setting, and your measured Melnor output.
+      </p>
+    </header>
 
-    <div class="grid">
-      <div class="card span-4">
-        <div class="title-row">
-          <h2>Location</h2>
-          <span class="pill">7-day forecast</span>
-        </div>
-
-        <label>Search</label>
-        <input id="place" value="Almonte, Ontario, Canada" />
-
-        <label>Units</label>
-        <div class="btn-row">
-          <button class="secondary active-unit" id="unitsMetric" type="button">Metric (mm)</button>
-          <button class="secondary" id="unitsImperial" type="button">Imperial (in)</button>
-        </div>
-
-        <div class="small" id="locMeta">Not loaded yet.</div>
-
-        <div class="btn-row">
-          <button class="primary" id="runBtn" type="button">Fetch forecast & build plan</button>
-        </div>
-        <div class="status" id="status"></div>
-
-        <div class="warn-box">
-          Frost rule: if daily low is ≤ 0°C, watering should be delayed until late morning or skipped.
-        </div>
+    <section class="hero-card">
+      <div class="stat">
+        <div class="label">Sprinkler output</div>
+        <div class="value">12.7 mm/hr</div>
+        <div class="note">Your tuna-can test: 1/8 inch in 15 min.</div>
       </div>
-
-      <div class="card span-4">
-        <div class="title-row">
-          <h2>Shared Turf Settings</h2>
-          <span class="pill">Cool-season defaults</span>
-        </div>
-
-        <label>Turf coefficient (Kc)</label>
-        <input id="kc" type="number" min="0.3" max="1.2" step="0.05" value="0.80" />
-        <div class="small">Typical cool-season turf often lands around 0.7–0.9.</div>
-
-        <label>Max effective rain counted per day</label>
-        <input id="maxEffRain" type="number" min="0.05" max="40" step="0.5" value="10" />
-        <div class="small">(mm if Metric; inches if Imperial)</div>
-
-        <label>Ignore watering below this required depth</label>
-        <input id="minApply" type="number" min="0" max="10" step="0.5" value="2" />
-        <div class="small">Helps avoid tiny watering cycles.</div>
+      <div class="stat">
+        <div class="label">Recommended style</div>
+        <div class="value">Cycle + soak</div>
+        <div class="note">Best for compacted / limited new-build soil.</div>
       </div>
-
-      <div class="card span-4">
-        <div class="title-row">
-          <h2>Zone Setup</h2>
-          <span class="pill">2 zones</span>
-        </div>
-
-        <label>Front yard multiplier (south / sunny)</label>
-        <input id="frontMult" type="number" min="0.5" max="1.5" step="0.05" value="1.10" />
-
-        <label>Front sprinkler precip rate</label>
-        <input id="frontRate" type="number" min="0.05" max="60" step="0.5" value="15" />
-        <div class="small">(mm/hr if Metric; in/hr if Imperial)</div>
-
-        <label>Back yard multiplier (north / shady)</label>
-        <input id="backMult" type="number" min="0.5" max="1.5" step="0.05" value="0.85" />
-
-        <label>Back sprinkler precip rate</label>
-        <input id="backRate" type="number" min="0.05" max="60" step="0.5" value="12" />
-        <div class="small">(mm/hr if Metric; in/hr if Imperial)</div>
+      <div class="stat">
+        <div class="label">Optimal day</div>
+        <div class="value" id="bestDayStat">Load forecast</div>
+        <div class="note" id="bestDayNote">Open‑Meteo will calculate this.</div>
       </div>
+      <div class="stat">
+        <div class="label">Forecast status</div>
+        <div class="value" id="forecastStatus">Not loaded</div>
+        <div class="note" id="forecastUpdated">Click refresh forecast.</div>
+      </div>
+    </section>
 
-      <div class="card span-12">
-        <div class="title-row">
-          <h2>Plan Summary</h2>
-          <span class="pill">Front vs. Back</span>
-        </div>
-        <div class="stats">
-          <div class="stat">
-            <div class="stat-label">Front weekly total</div>
-            <div class="stat-value" id="frontWeekly">—</div>
-            <div class="small">Recommended total application</div>
+    <section class="grid">
+      <div class="card">
+        <h2>Planner settings</h2>
+        <p class="small">
+          These settings control how aggressive the weekly plan is. For your established PRG / fine fescue / KBG lawn,
+          a weekly target around 20–25 mm is reasonable in moderate weather. For a newer 2021 build, assume limited topsoil
+          and compacted subsoil unless your infiltration test proves otherwise.
+        </p>
+
+        <div class="row three">
+          <div>
+            <label for="weeklyTarget">7-day water target</label>
+            <select id="weeklyTarget">
+              <option value="19">19 mm — conservative / mild weather</option>
+              <option value="25.4" selected>25.4 mm — normal 1 inch weekly target</option>
+              <option value="31.8">31.8 mm — hot/dry stretch</option>
+            </select>
           </div>
-          <div class="stat">
-            <div class="stat-label">Back weekly total</div>
-            <div class="stat-value" id="backWeekly">—</div>
-            <div class="small">Recommended total application</div>
+          <div>
+            <label for="soilType">Soil condition</label>
+            <select id="soilType">
+              <option value="newbuild" selected>New-build limited/compacted soil</option>
+              <option value="clay">Clay / runoff-prone</option>
+              <option value="loam">Loam / average</option>
+              <option value="sandy">Sandy / drains quickly</option>
+            </select>
           </div>
-          <div class="stat">
-            <div class="stat-label">Location used</div>
-            <div class="stat-value" id="locationUsed" style="font-size:18px;">—</div>
-            <div class="small" id="planMeta">Forecast details will appear here.</div>
+          <div>
+            <label for="lawnMode">Lawn condition</label>
+            <select id="lawnMode">
+              <option value="established" selected>Established lawn</option>
+              <option value="thin">Thin/stressed areas</option>
+              <option value="seeded">Recently overseeded/seedlings</option>
+            </select>
           </div>
         </div>
+
+        <div class="row three">
+          <div>
+            <label for="infiltration">Observed infiltration/runoff</label>
+            <select id="infiltration">
+              <option value="unknown" selected>Unknown / assume limited</option>
+              <option value="good">Good — no pooling after 30 min</option>
+              <option value="moderate">Moderate — slight surface wetness</option>
+              <option value="poor">Poor — pooling/runoff before 30 min</option>
+            </select>
+          </div>
+          <div>
+            <label for="topsoilDepth">Usable topsoil depth</label>
+            <select id="topsoilDepth">
+              <option value="unknown" selected>Unknown</option>
+              <option value="shallow">Shallow &lt; 4 inches</option>
+              <option value="medium">Moderate 4–6 inches</option>
+              <option value="deep">Good 6+ inches</option>
+            </select>
+          </div>
+          <div>
+            <label for="soilAssumption">Planner assumption</label>
+            <input id="soilAssumption" type="text" readonly value="Compacted new-build soil">
+          </div>
+        </div>
+
+        <div class="row three">
+          <div>
+            <label for="forecastCredit">Forecast rain credit</label>
+            <select id="forecastCredit">
+              <option value="0.5" selected>50% — conservative showers</option>
+              <option value="0.75">75% — fairly confident rain</option>
+              <option value="1">100% — count forecast fully</option>
+            </select>
+          </div>
+          <div>
+            <label for="recentRain">Recent actual rain already received</label>
+            <input id="recentRain" type="number" inputmode="decimal" min="0" step="0.5" value="7">
+          </div>
+          <div>
+            <label for="heatPriority">Heat protection</label>
+            <select id="heatPriority">
+              <option value="normal" selected>Normal — balance rain + heat</option>
+              <option value="protect">Protect before hot days</option>
+              <option value="waterwise">Water-wise — lean on forecast rain</option>
+            </select>
+          </div>
+        </div>
+
+        <h3>Irrigation already done this cycle</h3>
+        <p class="small">
+          Enter any sprinkler runtime you already completed this week. This is credited against the 7-day target,
+          and the “days since last meaningful water” setting still controls whether watering again is too soon.
+        </p>
+        <div class="row three">
+          <div>
+            <label for="alreadyIrrigated">Minutes already irrigated</label>
+            <input id="alreadyIrrigated" type="number" inputmode="numeric" min="0" step="1" value="0">
+          </div>
+          <div>
+            <label for="alreadyIrrigatedDate">When was that irrigation?</label>
+            <select id="alreadyIrrigatedDate">
+              <option value="none" selected>No irrigation yet</option>
+              <option value="0">Today</option>
+              <option value="1">Yesterday</option>
+              <option value="2">2 days ago</option>
+              <option value="3">3 days ago</option>
+              <option value="4">4+ days ago</option>
+            </select>
+          </div>
+          <div>
+            <label for="irrigationEffect">How much to credit</label>
+            <select id="irrigationEffect">
+              <option value="1" selected>100% — normal credit</option>
+              <option value="0.75">75% — some runoff/uneven coverage</option>
+              <option value="0.5">50% — partial coverage only</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="row three">
+          <div>
+            <label for="minGap">Minimum gap between deep watering</label>
+            <select id="minGap">
+              <option value="2">2 days</option>
+              <option value="3" selected>3 days</option>
+              <option value="4">4 days</option>
+              <option value="5">5 days</option>
+            </select>
+          </div>
+          <div>
+            <label for="lastWatered">Last meaningful rain/watering</label>
+            <select id="lastWatered">
+              <option value="0">Today</option>
+              <option value="1">Yesterday</option>
+              <option value="2" selected>2 days ago</option>
+              <option value="3">3 days ago</option>
+              <option value="4">4 days ago</option>
+              <option value="5">5+ days ago</option>
+            </select>
+          </div>
+          <div>
+            <label for="wateringWindow">Preferred watering window</label>
+            <select id="wateringWindow">
+              <option value="morning" selected>Early morning</option>
+              <option value="evening">Evening only</option>
+            </select>
+          </div>
+        </div>
+
+        <button onclick="fetchForecast()">Refresh forecast from Open‑Meteo</button>
+        <button class="secondary" onclick="calculatePlan()">Recalculate 7-day plan</button>
+
+        <div id="forecastError" class="error" style="display:none;"></div>
+        <div id="summary" class="result" aria-live="polite">Load the forecast to calculate the optimal watering day.</div>
+        <div id="warning" class="warning" style="display:none;"></div>
       </div>
 
-      <div class="card span-12">
-        <div class="title-row">
-          <h2>7-Day Watering Table</h2>
-          <span class="pill">ET₀ + rain</span>
+      <aside class="card">
+        <h2>How the planner decides</h2>
+        <p>
+          The planner looks at each of the next 7 days and prefers the day that:
+        </p>
+        <table>
+          <thead><tr><th>Factor</th><th>Effect</th></tr></thead>
+          <tbody>
+            <tr><td>Rain before that day</td><td>Reduces required irrigation.</td></tr>
+            <tr><td>Rain on/after that day</td><td>Can delay or reduce watering.</td></tr>
+            <tr><td>Warm/hot days</td><td>Push watering earlier so the root zone is charged before heat stress.</td></tr>
+            <tr><td>New-build soil</td><td>Assumes limited topsoil/compaction and uses split cycles by default.</td></tr>
+            <tr><td>Recent watering</td><td>Avoids watering again too soon.</td></tr>
+            <tr><td>Recently seeded areas</td><td>Recommends lighter, more frequent moisture.</td></tr>
+          </tbody>
+        </table>
+
+        <div class="callout">
+          <strong>Default established-lawn strategy:</strong><br>
+          Water deeply once this week only if rainfall does not meet the target. For a newer-build lot, split runtime into cycles unless your infiltration test shows no pooling or runoff.
         </div>
-        <div class="small">
-          Effective rain = 80% of daily precipitation, capped by your setting. Zone need = ET₀ × Kc × zone multiplier − effective rain.
+      </aside>
+    </section>
+
+    <section class="card" style="margin-top:18px;">
+      <h2>7-day recommendation</h2>
+      <div id="scheduleGrid" class="schedule-grid"></div>
+    </section>
+
+    <section class="grid" style="margin-top:18px;">
+      <div class="card">
+        <h2>Exact watering schedule</h2>
+        <div id="exactSchedule" class="callout">
+          Load forecast first.
         </div>
-        <div class="table-wrap">
-          <table id="planTable">
-            <thead>
-              <tr>
-                <th>Date</th>
-                <th>Weather</th>
-                <th class="right">ET₀</th>
-                <th class="right">Rain</th>
-                <th class="right">Eff. Rain</th>
-                <th>Front yard</th>
-                <th>Back yard</th>
-              </tr>
-            </thead>
-            <tbody></tbody>
-          </table>
-        </div>
-        <div class="small" style="margin-top:10px;">
-          Tip: if you do not know your precipitation rate, use a catch-can test with identical cups placed across each zone.
-        </div>
+
+        <h3>Runtime conversion</h3>
+        <table>
+          <thead><tr><th>Water needed</th><th>Runtime</th><th>Typical split</th></tr></thead>
+          <tbody>
+            <tr><td>6 mm</td><td>≈ 28 min</td><td>1 short cycle</td></tr>
+            <tr><td>8 mm</td><td>≈ 38 min</td><td>2 × 19 min</td></tr>
+            <tr><td>12–13 mm</td><td>≈ 60 min</td><td>30 + 30</td></tr>
+            <tr><td>19 mm</td><td>≈ 90 min</td><td>3 × 30</td></tr>
+            <tr><td>25 mm</td><td>≈ 120 min</td><td>4 × 30 or 3 × 40</td></tr>
+          </tbody>
+        </table>
       </div>
-    </div>
-  </div>
 
-<script>
-(() => {
-  let units = "metric";
+      <div class="card">
+        <h2>Watering log</h2>
+        <p class="small">Saved entries stay in this browser using local storage.</p>
+        <button onclick="savePlan()">Save current plan</button>
+        <button class="secondary" onclick="clearLog()">Clear log</button>
+        <div id="log" class="log-list"></div>
+      </div>
+    </section>
 
-  const el = (id) => document.getElementById(id);
-  const statusEl = el("status");
-  const locMetaEl = el("locMeta");
-  const planMetaEl = el("planMeta");
-  const tbody = el("planTable").querySelector("tbody");
+    <footer>
+      Built for an established PRG / fine fescue / KBG lawn on a newer-build lot in Almonte, Ontario.
+      Default soil assumption: limited topsoil / compacted subsoil, not necessarily pure clay.
+      Data source: Open‑Meteo public forecast API, requested directly from this page in your browser.
+    </footer>
+  </main>
 
-  const frontWeeklyEl = el("frontWeekly");
-  const backWeeklyEl = el("backWeekly");
-  const locationUsedEl = el("locationUsed");
+  <script>
+    const LAT = 45.225;
+    const LON = -76.195;
+    const MM_PER_HOUR = 12.7;
+    const MM_PER_MIN = MM_PER_HOUR / 60;
+    let forecast = null;
+    let currentPlan = null;
 
-  const fmt = (n, digits=1) => Number.isFinite(n) ? n.toFixed(digits) : "—";
-  const mmToIn = (mm) => mm / 25.4;
-  const inToMm = (inch) => inch * 25.4;
-  const cToF = (c) => (c * 9 / 5) + 32;
-
-  function setActiveUnitButtons() {
-    el("unitsMetric").className = units === "metric" ? "secondary active-unit" : "secondary";
-    el("unitsImperial").className = units === "imperial" ? "secondary active-unit" : "secondary";
-  }
-
-  function setUnits(nextUnits) {
-    if (nextUnits === units) return;
-
-    const maxEffRain = parseFloat(el("maxEffRain").value);
-    const minApply = parseFloat(el("minApply").value);
-    const frontRate = parseFloat(el("frontRate").value);
-    const backRate = parseFloat(el("backRate").value);
-
-    if (nextUnits === "imperial") {
-      el("maxEffRain").value = fmt(mmToIn(maxEffRain), 2);
-      el("minApply").value = fmt(mmToIn(minApply), 2);
-      el("frontRate").value = fmt(mmToIn(frontRate), 2);
-      el("backRate").value = fmt(mmToIn(backRate), 2);
-    } else {
-      el("maxEffRain").value = fmt(inToMm(maxEffRain), 1);
-      el("minApply").value = fmt(inToMm(minApply), 1);
-      el("frontRate").value = fmt(inToMm(frontRate), 1);
-      el("backRate").value = fmt(inToMm(backRate), 1);
+    function round(value, decimals = 1) {
+      const factor = Math.pow(10, decimals);
+      return Math.round((Number(value) || 0) * factor) / factor;
     }
 
-    units = nextUnits;
-    setActiveUnitButtons();
-  }
+    function todayIso() {
+      const d = new Date();
+      const offset = d.getTimezoneOffset();
+      return new Date(d.getTime() - offset * 60000).toISOString().slice(0, 10);
+    }
 
-  el("unitsMetric").addEventListener("click", () => setUnits("metric"));
-  el("unitsImperial").addEventListener("click", () => setUnits("imperial"));
-  setActiveUnitButtons();
+    function dateLabel(dateString) {
+      const d = new Date(dateString + "T12:00:00");
+      return d.toLocaleDateString(undefined, { weekday: "short", month: "short", day: "numeric" });
+    }
 
-  async function geocode(place) {
-    const candidates = [
-      place,
-      "Almonte, Ontario",
-      "Almonte ON",
-      "Almonte, Mississippi Mills, Ontario",
-      "Almonte"
-    ];
+    function getSettings() {
+      return {
+        weeklyTarget: Number(document.getElementById("weeklyTarget").value),
+        soilType: document.getElementById("soilType").value,
+        infiltration: document.getElementById("infiltration").value,
+        topsoilDepth: document.getElementById("topsoilDepth").value,
+        lawnMode: document.getElementById("lawnMode").value,
+        forecastCredit: Number(document.getElementById("forecastCredit").value),
+        recentRain: Number(document.getElementById("recentRain").value || 0),
+        alreadyIrrigatedMinutes: Number(document.getElementById("alreadyIrrigated").value || 0),
+        alreadyIrrigatedDate: document.getElementById("alreadyIrrigatedDate").value,
+        irrigationEffect: Number(document.getElementById("irrigationEffect").value || 1),
+        heatPriority: document.getElementById("heatPriority").value,
+        minGap: Number(document.getElementById("minGap").value),
+        lastWateredDaysAgo: Number(document.getElementById("lastWatered").value),
+        wateringWindow: document.getElementById("wateringWindow").value
+      };
+    }
 
-    for (const name of candidates) {
-      const url = new URL("https://geocoding-api.open-meteo.com/v1/search");
-      url.searchParams.set("name", name);
-      url.searchParams.set("count", "10");
-      url.searchParams.set("language", "en");
-      url.searchParams.set("format", "json");
-      url.searchParams.set("country", "CA");
+    function updateSoilAssumption() {
+      const s = getSettings();
+      let label = "Compacted new-build soil";
+      if (s.soilType === "clay") label = "Clay / runoff-prone";
+      if (s.soilType === "loam") label = "Average loam";
+      if (s.soilType === "sandy") label = "Sandy / fast-draining";
 
-      const r = await fetch(url);
-      if (!r.ok) continue;
+      if (s.soilType === "newbuild") {
+        if (s.infiltration === "poor") label = "New-build + poor infiltration";
+        if (s.infiltration === "good") label = "New-build but infiltrates well";
+      }
 
-      const j = await r.json();
-      if (j.results && j.results.length) {
-        const preferred = j.results.find(x =>
-          (x.name || "").toLowerCase() === "almonte" &&
-          (x.admin1 || "").toLowerCase().includes("ontario")
-        );
-        return preferred || j.results[0];
+      const field = document.getElementById("soilAssumption");
+      if (field) field.value = label;
+    }
+
+    async function fetchForecast() {
+      const status = document.getElementById("forecastStatus");
+      const updated = document.getElementById("forecastUpdated");
+      const error = document.getElementById("forecastError");
+
+      status.textContent = "Loading";
+      updated.textContent = "Fetching Open‑Meteo";
+      error.style.display = "none";
+
+      const url = `https://api.open-meteo.com/v1/forecast?latitude=${LAT}&longitude=${LON}&daily=precipitation_sum,precipitation_probability_max,temperature_2m_max,temperature_2m_min,wind_speed_10m_max&hourly=precipitation,temperature_2m&timezone=America%2FToronto&forecast_days=10`;
+
+      try {
+        const res = await fetch(url);
+        if (!res.ok) throw new Error(`Open‑Meteo returned ${res.status}`);
+        const data = await res.json();
+        forecast = data;
+        localStorage.setItem("almonte7DayWaterForecast", JSON.stringify({ fetchedAt: new Date().toISOString(), data }));
+        status.textContent = "Loaded";
+        updated.textContent = new Date().toLocaleString();
+        calculatePlan();
+      } catch (e) {
+        status.textContent = "Error";
+        updated.textContent = "Could not fetch";
+        error.style.display = "block";
+        error.textContent = `Forecast fetch failed: ${e.message}. Check internet access or browser privacy settings.`;
       }
     }
 
-    return {
-      name: "Almonte",
-      admin1: "Ontario",
-      country: "Canada",
-      country_code: "CA",
-      latitude: 45.22487,
-      longitude: -76.19513,
-      timezone: "America/Toronto"
-    };
-  }
+    function loadCachedForecast() {
+      const raw = localStorage.getItem("almonte7DayWaterForecast");
+      if (!raw) return;
+      try {
+        const cached = JSON.parse(raw);
+        forecast = cached.data;
+        document.getElementById("forecastStatus").textContent = "Cached";
+        document.getElementById("forecastUpdated").textContent = `Saved ${new Date(cached.fetchedAt).toLocaleString()}`;
+        calculatePlan();
+      } catch {}
+    }
 
-  async function fetchForecast(lat, lon) {
-    const url = new URL("https://api.open-meteo.com/v1/forecast");
-    url.searchParams.set("latitude", lat);
-    url.searchParams.set("longitude", lon);
-    url.searchParams.set("timezone", "auto");
-    url.searchParams.set("forecast_days", "7");
-    url.searchParams.set("daily", [
-      "et0_fao_evapotranspiration",
-      "precipitation_sum",
-      "temperature_2m_min",
-      "temperature_2m_max",
-      "wind_speed_10m_max",
-      "wind_gusts_10m_max"
-    ].join(","));
+    function sumRain(start, end) {
+      if (!forecast?.daily) return 0;
+      let total = 0;
+      for (let i = Math.max(0, start); i <= Math.min(end, forecast.daily.time.length - 1); i++) {
+        total += Number(forecast.daily.precipitation_sum[i] || 0);
+      }
+      return total;
+    }
 
-    const r = await fetch(url);
-    if (!r.ok) throw new Error("Forecast fetch failed");
-    return await r.json();
-  }
+    function maxTemp(start, end) {
+      if (!forecast?.daily) return 20;
+      let t = -999;
+      for (let i = Math.max(0, start); i <= Math.min(end, forecast.daily.time.length - 1); i++) {
+        t = Math.max(t, Number(forecast.daily.temperature_2m_max[i] || 0));
+      }
+      return t === -999 ? 20 : t;
+    }
 
-  function effectiveRain(precip, maxEff) {
-    return Math.min(precip * 0.8, maxEff);
-  }
+    function avgWind(start, end) {
+      if (!forecast?.daily) return 0;
+      let sum = 0, count = 0;
+      for (let i = Math.max(0, start); i <= Math.min(end, forecast.daily.time.length - 1); i++) {
+        sum += Number(forecast.daily.wind_speed_10m_max[i] || 0);
+        count++;
+      }
+      return count ? sum / count : 0;
+    }
 
-  function computeZone(depthET0, kc, mult, effRain) {
-    const demand = depthET0 * kc * mult;
-    return Math.max(0, demand - effRain);
-  }
+    function soilAdjustment(settings) {
+      // Almonte-area soils are often silt loam / silty clay loam, but newer builds commonly behave more like
+      // compacted, limited-topsoil lawns. This adjustment is about usable root-zone behavior, not pure soil taxonomy.
+      let adj = 0;
 
-  function toMinutes(depthNeeded, ratePerHour) {
-    if (ratePerHour <= 0) return NaN;
-    return (depthNeeded / ratePerHour) * 60;
-  }
+      if (settings.soilType === "sandy") adj += 3;
+      if (settings.soilType === "clay") adj -= 1;
+      if (settings.soilType === "newbuild") adj += 0; // not more total water by default, just slower application
 
-  function unitLabelDepth() {
-    return units === "metric" ? "mm" : "in";
-  }
+      if (settings.infiltration === "poor") adj -= 1;      // avoid forcing too much in one event
+      if (settings.infiltration === "good") adj += 1;      // can accept slightly deeper watering
+      if (settings.topsoilDepth === "shallow") adj -= 2;   // smaller root reservoir
+      if (settings.topsoilDepth === "deep") adj += 1.5;
 
-  function unitLabelTemp() {
-    return units === "metric" ? "°C" : "°F";
-  }
+      return adj;
+    }
 
-  function convertDepth(valueMm) {
-    return units === "metric" ? valueMm : mmToIn(valueMm);
-  }
+    function lawnAdjustment(settings) {
+      if (settings.lawnMode === "thin") return 2;
+      if (settings.lawnMode === "seeded") return -4;
+      return 0;
+    }
 
-  function clearTable() {
-    tbody.innerHTML = "";
-  }
+    function weatherPressureForDay(index) {
+      const high = Number(forecast.daily.temperature_2m_max[index] || 0);
+      const wind = Number(forecast.daily.wind_speed_10m_max[index] || 0);
+      let pressure = 0;
+      if (high >= 30) pressure += 4;
+      else if (high >= 27) pressure += 2.5;
+      else if (high >= 24) pressure += 1;
+      else if (high <= 18) pressure -= 1.5;
+      if (wind >= 30) pressure += 1.5;
+      else if (wind >= 22) pressure += 0.8;
+      return pressure;
+    }
 
-  function addRow(cells) {
-    const tr = document.createElement("tr");
-    cells.forEach((html, idx) => {
-      const td = document.createElement("td");
-      td.innerHTML = html;
-      if ([2, 3, 4].includes(idx)) td.classList.add("right");
-      tr.appendChild(td);
+    function heatSoonScore(index) {
+      // Looks ahead from the candidate watering day. Higher score means watering before heat is valuable.
+      if (!forecast?.daily) return 0;
+      let score = 0;
+      for (let offset = 0; offset <= 2; offset++) {
+        const i = index + offset;
+        if (i >= forecast.daily.time.length) continue;
+        const high = Number(forecast.daily.temperature_2m_max[i] || 0);
+        const wind = Number(forecast.daily.wind_speed_10m_max[i] || 0);
+        if (high >= 30) score += (3 - offset) * 4;
+        else if (high >= 27) score += (3 - offset) * 2.5;
+        else if (high >= 25) score += (3 - offset) * 1.4;
+        if (wind >= 28) score += (3 - offset) * 0.8;
+      }
+      return score;
+    }
+
+    function meaningfulRainAfterHeat(index) {
+      // Rain after a hot day should not overly delay irrigation before that hot day.
+      if (!forecast?.daily) return false;
+      let hotSeen = false;
+      for (let i = index; i <= Math.min(index + 3, forecast.daily.time.length - 1); i++) {
+        const high = Number(forecast.daily.temperature_2m_max[i] || 0);
+        const rain = Number(forecast.daily.precipitation_sum[i] || 0);
+        if (high >= 27) hotSeen = true;
+        if (hotSeen && rain >= 5) return true;
+      }
+      return false;
+    }
+
+    function weeklyWeatherAdjustment() {
+      if (!forecast?.daily) return 0;
+      const maxT = maxTemp(0, 6);
+      const wind = avgWind(0, 6);
+      let adj = 0;
+      if (maxT >= 30) adj += 5;
+      else if (maxT >= 27) adj += 3;
+      else if (maxT >= 24) adj += 1.5;
+      if (wind >= 28) adj += 2;
+      return adj;
+    }
+
+    function baseWeekNeed(settings) {
+      let target = settings.weeklyTarget;
+      target += soilAdjustment(settings);
+      target += lawnAdjustment(settings);
+      target += weeklyWeatherAdjustment();
+      return Math.max(6, target);
+    }
+
+    function scheduleFor(minutes, soilType, infiltration = "unknown") {
+      if (minutes <= 0) return "No irrigation needed.";
+
+      let maxCycle = 40;
+      if (soilType === "newbuild") maxCycle = 30;
+      if (soilType === "clay") maxCycle = 30;
+      if (soilType === "sandy") maxCycle = 45;
+
+      if (infiltration === "poor") maxCycle = 20;
+      if (infiltration === "good" && soilType !== "clay") maxCycle = 40;
+
+      if (minutes <= maxCycle) return `Run once for about ${Math.round(minutes)} minutes.`;
+      const cycles = Math.ceil(minutes / maxCycle);
+      const perCycle = Math.ceil(minutes / cycles);
+      return `Run ${cycles} cycles of about ${perCycle} minutes each, with 30–60 minutes between cycles.`;
+    }
+
+    function classifyDay(dayPlan, bestIndex) {
+      if (dayPlan.index === bestIndex) return "best";
+      if (dayPlan.remainingMm <= 1) return "skip";
+      if (dayPlan.daysSinceWater < dayPlan.minGap) return "skip";
+      return "watch";
+    }
+
+    function calculatePlan() {
+      updateSoilAssumption();
+      const summary = document.getElementById("summary");
+      const warning = document.getElementById("warning");
+      if (!forecast?.daily) {
+        summary.innerHTML = "Load the forecast to calculate the optimal watering day.";
+        warning.style.display = "block";
+        warning.textContent = "Forecast is not loaded yet.";
+        return;
+      }
+
+      const s = getSettings();
+      const daily = forecast.daily;
+      const days = daily.time.slice(0, 7);
+      const alreadyIrrigatedMm = s.alreadyIrrigatedMinutes * MM_PER_MIN * s.irrigationEffect;
+      const target = baseWeekNeed(s);
+
+      const dayPlans = days.map((day, index) => {
+        const rainBefore = s.recentRain + sumRain(0, index - 1) * s.forecastCredit;
+        const rainOnDay = Number(daily.precipitation_sum[index] || 0);
+        const rainNext24 = sumRain(index, index) * s.forecastCredit;
+        const rainNext48 = sumRain(index, Math.min(index + 1, 6)) * s.forecastCredit;
+        const weekRainAfter = sumRain(index, 6) * s.forecastCredit;
+        const pressure = weatherPressureForDay(index);
+        const heatSoon = heatSoonScore(index);
+        const rainAfterHeat = meaningfulRainAfterHeat(index);
+        const daysSinceWater = s.lastWateredDaysAgo + index;
+
+        let effectiveTarget = target;
+        if (pressure >= 3) effectiveTarget += 2;
+        if (pressure <= -1) effectiveTarget -= 1;
+        if (heatSoon >= 8) effectiveTarget += 2; // pre-charge root zone before hot stretch
+        if (s.heatPriority === "protect" && heatSoon >= 5) effectiveTarget += 2;
+        if (s.heatPriority === "waterwise") effectiveTarget -= 2;
+        if (s.lawnMode === "seeded") effectiveTarget = Math.min(effectiveTarget, 10);
+
+        // Credit rain already received before this day fully/conservatively.
+        // Credit future rain less aggressively when heat arrives before the rain.
+        const futureRainCreditCap = rainAfterHeat ? effectiveTarget * 0.35 : effectiveTarget * 0.75;
+        const futureRainCredit = Math.min(weekRainAfter, futureRainCreditCap);
+        const credit = rainBefore + alreadyIrrigatedMm + futureRainCredit;
+        let remainingMm = Math.max(0, effectiveTarget - credit);
+
+        // If meaningful rain is likely on the watering day itself, avoid watering into it.
+        if (rainOnDay >= 5) remainingMm = Math.max(0, remainingMm - rainOnDay * s.forecastCredit);
+
+        const runtime = remainingMm / MM_PER_MIN;
+
+        let score = 100;
+        score -= Math.abs(remainingMm - 12.7) * 1.2;     // prefer useful but not excessive runtimes
+        score += daysSinceWater * 4;                     // do not water too soon
+        if (daysSinceWater < s.minGap) score -= 50;
+        if (rainOnDay >= 5) score -= 35;                 // do not water into rain
+        if (rainNext24 >= 5 && heatSoon < 6) score -= 18;
+        if (remainingMm <= 1) score -= 80;               // no need
+        if (runtime > 120) score -= 15;                  // too much in one day
+        if (pressure >= 3 && daysSinceWater >= s.minGap) score += 8;
+        if (heatSoon >= 7 && daysSinceWater >= s.minGap && remainingMm > 3) score += 22;
+        if (s.heatPriority === "protect" && heatSoon >= 5 && remainingMm > 3) score += 12;
+        if (index >= 5 && remainingMm > 4) score -= 14;  // avoid waiting too long if need exists
+
+        let reason = [];
+        if (daysSinceWater < s.minGap) reason.push("too soon after recent rain/watering");
+        if (rainOnDay >= 5) reason.push("rain likely that day");
+        if (remainingMm <= 1) reason.push("rain/irrigation already covers target");
+        if (heatSoon >= 7) reason.push("pre-water before hot weather");
+        else if (pressure >= 3) reason.push("warmer/drier pressure");
+        if (rainAfterHeat) reason.push("rain is after heat, so not fully credited before stress");
+        if (!reason.length) reason.push("reasonable balance of timing and moisture need");
+
+        return {
+          index, day, rainBefore, rainOnDay, rainNext24, rainNext48, weekRainAfter,
+          high: Number(daily.temperature_2m_max[index] || 0),
+          low: Number(daily.temperature_2m_min[index] || 0),
+          pop: daily.precipitation_probability_max[index],
+          pressure, heatSoon, rainAfterHeat, daysSinceWater, minGap: s.minGap,
+          effectiveTarget, remainingMm, runtime, score, reason: reason.join("; ")
+        };
+      });
+
+      const candidates = dayPlans.filter(d => d.score > -999);
+      let best = candidates.reduce((a, b) => (b.score > a.score ? b : a), candidates[0]);
+
+      // If no irrigation is needed across the week, pick no watering day.
+      const maxNeed = Math.max(...dayPlans.map(d => d.remainingMm));
+      const noWaterNeeded = maxNeed <= 1.5;
+      if (noWaterNeeded) best = null;
+
+      currentPlan = { settings: s, target, alreadyIrrigatedMm, days: dayPlans, best, createdAt: new Date().toISOString() };
+
+      renderPlan();
+
+      if (best) {
+        document.getElementById("bestDayStat").textContent = dateLabel(best.day).replace(",", "");
+        document.getElementById("bestDayNote").textContent = `${round(best.remainingMm)} mm needed · ${Math.round(best.runtime)} min`;
+        summary.innerHTML = `
+          <strong>Best watering day: ${dateLabel(best.day)}</strong>
+          <p style="margin-top:8px;">
+            Target for this 7-day cycle: <strong>${round(target)} mm</strong><br>
+            Recommended irrigation amount: <strong>${round(best.remainingMm)} mm</strong><br>
+            Sprinkler runtime: <strong>${Math.round(best.runtime)} minutes</strong>
+          </p>
+          <p><strong>Schedule:</strong> ${scheduleFor(best.runtime, s.soilType, s.infiltration)}</p>
+        `;
+        warning.style.display = best.rainOnDay >= 3 ? "block" : "none";
+        warning.textContent = best.rainOnDay >= 3
+          ? "The selected day has some forecast rain. If the forecast increases, rerun this planner before watering."
+          : "";
+      } else {
+        document.getElementById("bestDayStat").textContent = "Skip";
+        document.getElementById("bestDayNote").textContent = "Rain covers the cycle.";
+        summary.innerHTML = `
+          <strong>No irrigation needed in this 7-day window.</strong>
+          <p style="margin-top:8px;">
+            Forecast rain plus recent rainfall appears sufficient for the selected weekly target.
+            Recheck if the forecast dries out or the lawn starts showing stress.
+          </p>
+        `;
+        warning.style.display = "none";
+      }
+    }
+
+    function renderPlan() {
+      if (!currentPlan) return;
+      const grid = document.getElementById("scheduleGrid");
+      const exact = document.getElementById("exactSchedule");
+      const bestIndex = currentPlan.best ? currentPlan.best.index : -1;
+
+      grid.innerHTML = currentPlan.days.map(d => {
+        const type = classifyDay(d, bestIndex);
+        const cls = type === "best" ? "best-day" : type === "skip" ? "skip-day" : "";
+        const pill = type === "best" ? `<span class="pill best">Best day</span>` :
+                     type === "skip" ? `<span class="pill skip">Skip</span>` :
+                     `<span class="pill watch">Watch</span>`;
+        return `
+          <div class="day ${cls}">
+            ${pill}
+            <strong>${dateLabel(d.day)}</strong>
+            <div class="big">${round(d.remainingMm)} mm</div>
+            <div class="line">${Math.round(d.runtime)} min sprinkler</div>
+            <div class="line">Rain: ${round(d.rainOnDay)} mm · POP ${d.pop ?? "—"}%</div>
+            <div class="line">High ${round(d.high)}°C · Low ${round(d.low)}°C</div>
+            <div class="reason">${d.reason}</div>
+          </div>
+        `;
+      }).join("");
+
+      if (currentPlan.best) {
+        const b = currentPlan.best;
+        exact.innerHTML = `
+          <strong>${dateLabel(b.day)} — water early ${currentPlan.settings.wateringWindow === "morning" ? "morning" : "evening"}</strong><br>
+          Put down <strong>${round(b.remainingMm)} mm</strong>, which is about
+          <strong>${Math.round(b.runtime)} minutes</strong> with your Melnor sprinkler.<br><br>
+          <strong>Cycle-and-soak:</strong> ${scheduleFor(b.runtime, currentPlan.settings.soilType, currentPlan.settings.infiltration)}<br><br>
+          This accounts for ${round(currentPlan.settings.recentRain)} mm recent actual rain,
+          ${round(currentPlan.alreadyIrrigatedMm)} mm already irrigated this cycle
+          (${Math.round(currentPlan.settings.alreadyIrrigatedMinutes)} minutes × ${Math.round(currentPlan.settings.irrigationEffect * 100)}% credit),
+          and Open‑Meteo forecast rain credited at ${Math.round(currentPlan.settings.forecastCredit * 100)}%.
+          Rain that arrives after a hot stretch is not fully credited before the heat stress window.
+          Soil is treated as ${currentPlan.settings.soilType === "newbuild" ? "new-build compacted/limited topsoil" : currentPlan.settings.soilType},
+          with infiltration set to ${currentPlan.settings.infiltration}.
+        `;
+      } else {
+        exact.innerHTML = `
+          <strong>Skip irrigation this week for now.</strong><br>
+          Forecast rain and recent rain appear sufficient. Recalculate if the forecast changes.
+        `;
+      }
+    }
+
+    function savePlan() {
+      if (!currentPlan) calculatePlan();
+      if (!currentPlan) return;
+      const logs = JSON.parse(localStorage.getItem("almonte7DayWaterLog") || "[]");
+      const entry = {
+        savedAt: new Date().toLocaleString(),
+        bestDay: currentPlan.best ? currentPlan.best.day : "Skip",
+        amount: currentPlan.best ? currentPlan.best.remainingMm : 0,
+        runtime: currentPlan.best ? currentPlan.best.runtime : 0,
+        target: currentPlan.target,
+        soil: currentPlan.settings.soilType,
+        lawn: currentPlan.settings.lawnMode
+      };
+      logs.unshift(entry);
+      localStorage.setItem("almonte7DayWaterLog", JSON.stringify(logs.slice(0, 30)));
+      renderLog();
+    }
+
+    function renderLog() {
+      const log = document.getElementById("log");
+      const logs = JSON.parse(localStorage.getItem("almonte7DayWaterLog") || "[]");
+      if (!logs.length) {
+        log.innerHTML = `<p class="small">No saved plans yet.</p>`;
+        return;
+      }
+      log.innerHTML = logs.map(e => `
+        <div class="log-item">
+          <strong>${e.savedAt}</strong>
+          Best day: ${e.bestDay === "Skip" ? "Skip irrigation" : dateLabel(e.bestDay)}<br>
+          Amount: ${round(e.amount)} mm · Runtime: ${Math.round(e.runtime)} min<br>
+          Target: ${round(e.target)} mm · Soil: ${e.soil} · Lawn: ${e.lawn}
+        </div>
+      `).join("");
+    }
+
+    function clearLog() {
+      localStorage.removeItem("almonte7DayWaterLog");
+      renderLog();
+    }
+
+    [
+      "weeklyTarget", "soilType", "infiltration", "topsoilDepth", "lawnMode", "forecastCredit", "recentRain",
+      "heatPriority", "alreadyIrrigated", "alreadyIrrigatedDate", "irrigationEffect",
+      "minGap", "lastWatered", "wateringWindow"
+    ].forEach(id => {
+      const el = document.getElementById(id);
+      if (el) el.addEventListener("change", calculatePlan);
     });
-    tbody.appendChild(tr);
-  }
+    document.getElementById("alreadyIrrigated").addEventListener("input", calculatePlan);
+    document.getElementById("recentRain").addEventListener("input", calculatePlan);
 
-  function zoneCell(label, depth, minutes, frost) {
-    if (depth <= 0) {
-      return `
-        <div class="zone-box">
-          <div class="zone-top">
-            <div class="zone-name">${label}</div>
-            <div class="skip">Skip</div>
-          </div>
-          <div class="small">0 ${unitLabelDepth()} needed</div>
-        </div>
-      `;
-    }
-
-    return `
-      <div class="zone-box">
-        <div class="zone-top">
-          <div class="zone-name">${label}</div>
-          <div class="zone-depth">${fmt(depth, units === "metric" ? 1 : 2)} ${unitLabelDepth()}</div>
-        </div>
-        <div class="small">Run about ${Math.round(minutes)} min</div>
-        ${frost ? '<div class="tag">Delay to late morning</div>' : ''}
-      </div>
-    `;
-  }
-
-  async function run() {
-    statusEl.textContent = "Loading forecast…";
-    locMetaEl.textContent = "Finding location…";
-    planMetaEl.textContent = "";
-    locationUsedEl.textContent = "—";
-    frontWeeklyEl.textContent = "—";
-    backWeeklyEl.textContent = "—";
-    clearTable();
-
-    try {
-      const place = el("place").value.trim();
-      const g = await geocode(place);
-
-      locMetaEl.textContent =
-        `Using ${g.name}${g.admin1 ? ", " + g.admin1 : ""}, ${g.country} • lat ${g.latitude.toFixed(4)}, lon ${g.longitude.toFixed(4)} • ${g.timezone}`;
-
-      const data = await fetchForecast(g.latitude, g.longitude);
-      if (!data.daily) throw new Error("Unexpected forecast format (missing daily)");
-
-      const kc = parseFloat(el("kc").value);
-      const frontMult = parseFloat(el("frontMult").value);
-      const backMult = parseFloat(el("backMult").value);
-
-      const maxEffUser = parseFloat(el("maxEffRain").value);
-      const minApplyUser = parseFloat(el("minApply").value);
-      const frontRateUser = parseFloat(el("frontRate").value);
-      const backRateUser = parseFloat(el("backRate").value);
-
-      const maxEff = units === "metric" ? maxEffUser : inToMm(maxEffUser);
-      const minApply = units === "metric" ? minApplyUser : inToMm(minApplyUser);
-      const frontRate = units === "metric" ? frontRateUser : inToMm(frontRateUser);
-      const backRate = units === "metric" ? backRateUser : inToMm(backRateUser);
-
-      const time = data.daily.time;
-      const et0 = data.daily.et0_fao_evapotranspiration;
-      const precip = data.daily.precipitation_sum;
-      const tmin = data.daily.temperature_2m_min;
-      const tmax = data.daily.temperature_2m_max;
-      const wmax = data.daily.wind_speed_10m_max;
-      const gmax = data.daily.wind_gusts_10m_max;
-
-      let frontWeek = 0;
-      let backWeek = 0;
-
-      for (let i = 0; i < time.length; i++) {
-        const eff = effectiveRain(precip[i], maxEff);
-        const frontNeed = computeZone(et0[i], kc, frontMult, eff);
-        const backNeed = computeZone(et0[i], kc, backMult, eff);
-
-        const frontApply = frontNeed >= minApply ? frontNeed : 0;
-        const backApply = backNeed >= minApply ? backNeed : 0;
-
-        frontWeek += frontApply;
-        backWeek += backApply;
-
-        const frontMin = toMinutes(frontApply, frontRate);
-        const backMin = toMinutes(backApply, backRate);
-
-        const frost = tmin[i] <= 0;
-        const tempMinDisp = units === "metric" ? tmin[i] : cToF(tmin[i]);
-        const tempMaxDisp = units === "metric" ? tmax[i] : cToF(tmax[i]);
-
-        addRow([
-          `<strong>${time[i]}</strong>`,
-          `
-            <div class="weather-temp">${fmt(tempMinDisp, 0)}–${fmt(tempMaxDisp, 0)} ${unitLabelTemp()}</div>
-            <div class="small">Wind max ${fmt(wmax[i], 0)} km/h • Gust ${fmt(gmax[i], 0)} km/h</div>
-            ${frost ? '<div class="tag">Frost risk</div>' : ''}
-          `,
-          `${fmt(convertDepth(et0[i]), units === "metric" ? 1 : 2)} ${unitLabelDepth()}`,
-          `${fmt(convertDepth(precip[i]), units === "metric" ? 1 : 2)} ${unitLabelDepth()}`,
-          `${fmt(convertDepth(eff), units === "metric" ? 1 : 2)} ${unitLabelDepth()}`,
-          zoneCell("Front", convertDepth(frontApply), frontMin, frost),
-          zoneCell("Back", convertDepth(backApply), backMin, frost)
-        ]);
-      }
-
-      frontWeeklyEl.textContent = `${fmt(convertDepth(frontWeek), units === "metric" ? 1 : 2)} ${unitLabelDepth()}`;
-      backWeeklyEl.textContent = `${fmt(convertDepth(backWeek), units === "metric" ? 1 : 2)} ${unitLabelDepth()}`;
-      locationUsedEl.textContent = `${g.name}, ${g.admin1 || g.country}`;
-      planMetaEl.textContent = `Timezone: ${data.timezone} • Forecast coordinates: ${data.latitude?.toFixed?.(4) ?? "—"}, ${data.longitude?.toFixed?.(4) ?? "—"}`;
-
-      statusEl.textContent = "Plan ready.";
-    } catch (e) {
-      statusEl.innerHTML = `<span class="warn">Error:</span> ${e?.message || String(e)}`;
-    }
-  }
-
-  el("runBtn").addEventListener("click", run);
-})();
-</script>
+    loadCachedForecast();
+    renderLog();
+    fetchForecast();
+  </script>
 </body>
 </html>
